@@ -63,14 +63,11 @@ st.set_page_config(page_title="AI Code Reviewer", layout="wide")
 st.title("AI Code Reviewer")
 st.caption("Powered by Claude claude-sonnet-4-6")
 
-_secret_key = st.secrets.get("ANTHROPIC_API_KEY", "")
 with st.sidebar:
     api_key = st.text_input(
         "Anthropic API Key",
-        value=_secret_key,
         type="password",
         placeholder="sk-ant-...",
-        help="Or set ANTHROPIC_API_KEY in Streamlit Cloud secrets.",
     )
 
 language = st.selectbox("Language", ["Python", "JavaScript", "Java", "Go", "SQL"])
@@ -78,9 +75,6 @@ language = st.selectbox("Language", ["Python", "JavaScript", "Java", "Go", "SQL"
 # Apply any pending fix before the key-bound widget renders
 if "pending_fix" in st.session_state:
     st.session_state["code_input"] = st.session_state.pop("pending_fix")
-
-if "code_input" not in st.session_state:
-    st.session_state["code_input"] = ""
 
 uploaded_file = st.file_uploader("Upload a code file", type=["py", "js", "java", "go", "sql"])
 if uploaded_file is not None:
@@ -98,7 +92,7 @@ if st.button("Review My Code", type="primary"):
     if not api_key:
         st.warning("Please enter your Anthropic API key in the sidebar.")
     elif not code.strip():
-        st.warning("Please paste or upload some code to review.")
+        st.warning("Please paste some code to review.")
     else:
         for k in ("review_result", "reviewed_code", "reviewed_language", "fix_output", "fix_lang"):
             st.session_state.pop(k, None)
@@ -169,11 +163,13 @@ if "review_result" in st.session_state:
     if bugs or security or performance:
         st.divider()
 
-        # ── If fix already streamed, show it with Apply / Discard ─────────────
+        # ── Fix already streamed → show it with Apply / Discard ──────────────
         if "fix_output" in st.session_state:
             st.markdown("### 🔧 Fixed Code")
-            st.code(st.session_state["fix_output"],
-                    language=st.session_state.get("fix_lang", "python"))
+            st.code(
+                st.session_state["fix_output"],
+                language=st.session_state.get("fix_lang", "python"),
+            )
 
             col1, col2 = st.columns([1, 1])
             with col1:
@@ -183,23 +179,14 @@ if "review_result" in st.session_state:
                         st.session_state.pop(k, None)
                     st.rerun()
             with col2:
-                if st.button("✖ Discard Fix", use_container_width=True):
+                if st.button("❌ Discard Fix", use_container_width=True):
                     st.session_state.pop("fix_output", None)
                     st.session_state.pop("fix_lang", None)
                     st.rerun()
 
-        # ── No fix yet — show Fix Now and Clear buttons ───────────────────────
+        # ── No fix yet → stream one on demand ────────────────────────────────
         else:
-            col1, col2 = st.columns([1, 1])
-            with col1:
-                fix_clicked = st.button("🔧 Fix Now", type="primary", use_container_width=True)
-            with col2:
-                if st.button("🗑️ Clear Review", use_container_width=True):
-                    for k in ("review_result", "reviewed_code", "reviewed_language"):
-                        st.session_state.pop(k, None)
-                    st.rerun()
-
-            if fix_clicked:
+            if st.button("🔧 Fix Now", type="primary"):
                 src_code = st.session_state["reviewed_code"]
                 src_lang = st.session_state["reviewed_language"]
 
