@@ -1,0 +1,100 @@
+{
+  "featureType": "PerformanceInsights",
+  "dbIdentifier": "prod-aurora-mysql-cluster",
+  "dbVersion": "8.0.mysql_aurora.3.04.0",
+  "collectionStart": "2026-05-18T08:00:00Z",
+  "collectionEnd": "2026-05-18T09:00:00Z",
+  "topLoadItems": [
+    {
+      "dimensions": {
+        "db.sql.statement": "SELECT o.order_id, o.customer_id, o.total_amount, o.status, o.created_at, c.email, c.name, c.phone, c.address FROM orders o JOIN customers c ON o.customer_id = c.id WHERE o.status = 'pending' AND o.created_at > '2026-01-01' ORDER BY o.total_amount DESC LIMIT 100",
+        "db.sql.db_id": "a1b2c3d4e5f6",
+        "db.sql.tokenized_statement": "SELECT o.order_id, o.customer_id, o.total_amount, o.status, o.created_at, c.email, c.name, c.phone, c.address FROM orders o JOIN customers c ON o.customer_id = c.id WHERE o.status = ? AND o.created_at > ? ORDER BY o.total_amount DESC LIMIT ?"
+      },
+      "total": 847.3,
+      "totalPercentage": 34.2,
+      "calls": 1250,
+      "metrics": {
+        "db.sql_tokenized.stats.sum_timer_wait_per_call.avg": 4821.5,
+        "db.sql_tokenized.stats.sum_rows_examined_per_call.avg": 284921,
+        "db.sql_tokenized.stats.count_star_per_sec.avg": 0.35
+      },
+      "topWaitEvents": [
+        { "name": "io/table/sql/handler", "totalPercentage": 28.4 },
+        { "name": "cpu", "totalPercentage": 5.8 }
+      ]
+    },
+    {
+      "dimensions": {
+        "db.sql.statement": "UPDATE inventory SET quantity = quantity - 1, last_modified = NOW(), updated_by = 'order_service' WHERE product_id = 12345 AND warehouse_id = 2 AND quantity > 0",
+        "db.sql.db_id": "b2c3d4e5f6a1"
+      },
+      "total": 312.1,
+      "totalPercentage": 12.6,
+      "calls": 8900,
+      "metrics": {
+        "db.sql_tokenized.stats.sum_timer_wait_per_call.avg": 18450.2,
+        "db.sql_tokenized.stats.sum_rows_examined_per_call.avg": 1,
+        "db.sql_tokenized.stats.count_star_per_sec.avg": 2.47
+      },
+      "topWaitEvents": [
+        { "name": "synch/mutex/innodb/lock_wait_mutex", "totalPercentage": 11.9 },
+        { "name": "io/table/sql/handler", "totalPercentage": 0.7 }
+      ]
+    },
+    {
+      "dimensions": {
+        "db.sql.statement": "SELECT DISTINCT c.customer_id, c.name, c.segment, c.lifetime_value FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id LEFT JOIN order_items oi ON o.order_id = oi.order_id LEFT JOIN products p ON oi.product_id = p.id WHERE p.category = 'electronics' AND o.order_date > '2026-01-01' ORDER BY c.lifetime_value DESC",
+        "db.sql.db_id": "c3d4e5f6a1b2"
+      },
+      "total": 198.4,
+      "totalPercentage": 8.0,
+      "calls": 45,
+      "metrics": {
+        "db.sql_tokenized.stats.sum_timer_wait_per_call.avg": 124000.0,
+        "db.sql_tokenized.stats.sum_rows_examined_per_call.avg": 1820000,
+        "db.sql_tokenized.stats.count_star_per_sec.avg": 0.01
+      },
+      "topWaitEvents": [
+        { "name": "io/table/sql/handler", "totalPercentage": 6.2 },
+        { "name": "wait/io/file/innodb/innodb_data_file", "totalPercentage": 1.8 }
+      ]
+    },
+    {
+      "dimensions": {
+        "db.sql.statement": "SELECT * FROM audit_log WHERE user_id = 99999 ORDER BY created_at DESC LIMIT 50",
+        "db.sql.db_id": "d4e5f6a1b2c3"
+      },
+      "total": 145.2,
+      "totalPercentage": 5.9,
+      "calls": 3200,
+      "metrics": {
+        "db.sql_tokenized.stats.sum_timer_wait_per_call.avg": 12800.0,
+        "db.sql_tokenized.stats.sum_rows_examined_per_call.avg": 945000,
+        "db.sql_tokenized.stats.count_star_per_sec.avg": 0.89
+      },
+      "topWaitEvents": [
+        { "name": "io/table/sql/handler", "totalPercentage": 5.1 },
+        { "name": "cpu", "totalPercentage": 0.8 }
+      ]
+    },
+    {
+      "dimensions": {
+        "db.sql.statement": "SELECT p.product_id, p.name, p.price, SUM(oi.quantity) as total_sold FROM products p JOIN order_items oi ON p.product_id = oi.product_id JOIN orders o ON oi.order_id = o.order_id WHERE o.status NOT IN ('cancelled','returned') GROUP BY p.product_id, p.name, p.price ORDER BY total_sold DESC LIMIT 20",
+        "db.sql.db_id": "e5f6a1b2c3d4"
+      },
+      "total": 98.7,
+      "totalPercentage": 4.0,
+      "calls": 120,
+      "metrics": {
+        "db.sql_tokenized.stats.sum_timer_wait_per_call.avg": 23400.0,
+        "db.sql_tokenized.stats.sum_rows_examined_per_call.avg": 450000,
+        "db.sql_tokenized.stats.count_star_per_sec.avg": 0.03
+      },
+      "topWaitEvents": [
+        { "name": "wait/io/table/sql/handler", "totalPercentage": 2.8 },
+        { "name": "wait/synch/cond/sql/MYSQL_BIN_LOG::update_cond", "totalPercentage": 1.2 }
+      ]
+    }
+  ]
+}
