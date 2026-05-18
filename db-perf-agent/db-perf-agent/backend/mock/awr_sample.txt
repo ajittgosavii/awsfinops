@@ -1,0 +1,75 @@
+AWR Report — DB: FINPROD — Instance: FINPROD1
+DB Version:  19.0.0.0.0
+Snap Range:  Snap Id 8820 — Snap Id 8821
+Elapsed:     60.07 (mins)   DB Time: 412.33 (mins)
+
+SQL ordered by Elapsed Time
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Elapsed Time (s)  Executions  Elapsed Time per Exec (s)  % Total DB Time  SQL Id
+         24312.5        2180                      11.152            9.83  g3h7j9k2m4n6
+         15891.2         892                      17.815            6.43  p8q2r5s1t0u7
+          8234.6       45820                       0.180            3.33  v4w8x1y3z6a9
+          5109.3         108                      47.308            2.07  r2t4u6w8y0a2
+
+SQL ordered by Gets (Buffer Gets)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Buffer Gets  Executions  Gets per Exec    % Total  SQL Id
+ 1924837213        2180      882952.85       15.43  g3h7j9k2m4n6
+  982910345         892     1101919.67       7.88   p8q2r5s1t0u7
+  312045780       45820         6809.11       2.50  v4w8x1y3z6a9
+  209183920         108     1937073.33       1.68   r2t4u6w8y0a2
+
+SQL Text
+~~~~~~~~~
+SQL ID: g3h7j9k2m4n6
+SELECT /*+ FULL(t) */ t.trade_id, t.account_id, t.instrument_code,
+       t.notional_amount, t.settlement_date, t.counterparty_id,
+       a.account_name, a.risk_category, i.instrument_type
+FROM trades t, accounts a, instruments i
+WHERE t.account_id = a.account_id
+  AND t.instrument_code = i.instrument_code
+  AND t.trade_date >= :trade_date_from
+  AND t.trade_date <= :trade_date_to
+  AND t.status_code NOT IN ('CANCELLED', 'EXPIRED')
+ORDER BY t.notional_amount DESC
+
+SQL ID: p8q2r5s1t0u7
+BEGIN
+  -- Process end-of-day position update
+  UPDATE positions
+  SET    current_value  = current_value + :delta_value,
+         last_price     = :new_price,
+         position_date  = TRUNC(SYSDATE),
+         updated_by     = :v_user
+  WHERE  position_id    = :pos_id;
+
+  INSERT INTO position_history (position_id, snap_date, value, price, updated_by)
+  VALUES (:pos_id, TRUNC(SYSDATE), :delta_value + (SELECT current_value FROM positions WHERE position_id = :pos_id), :new_price, :v_user);
+
+  COMMIT;
+END;
+
+SQL ID: v4w8x1y3z6a9
+SELECT c.client_id, c.client_name, c.risk_rating,
+       NVL(SUM(t.notional_amount), 0) AS total_exposure
+FROM clients c
+LEFT OUTER JOIN trades t ON c.client_id = t.client_id
+  AND t.trade_date >= ADD_MONTHS(SYSDATE, -3)
+  AND t.status_code = 'ACTIVE'
+WHERE c.status = 'ACTIVE'
+GROUP BY c.client_id, c.client_name, c.risk_rating
+ORDER BY total_exposure DESC
+
+SQL ID: r2t4u6w8y0a2
+SELECT r.report_id, r.report_name, r.run_date,
+       COUNT(DISTINCT d.detail_id) AS detail_count,
+       SUM(d.amount) AS total_amount,
+       MAX(d.amount) AS max_amount
+FROM reports r
+JOIN report_details d ON r.report_id = d.report_id
+JOIN report_categories rc ON r.category_id = rc.category_id
+WHERE rc.category_name = 'REGULATORY'
+  AND r.run_date BETWEEN :start_date AND :end_date
+GROUP BY r.report_id, r.report_name, r.run_date
+HAVING SUM(d.amount) > 1000000
+ORDER BY r.run_date DESC, total_amount DESC
